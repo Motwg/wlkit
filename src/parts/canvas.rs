@@ -8,26 +8,23 @@ use std::{
     io::Result,
     os::{fd::AsFd, unix::fs::FileExt},
 };
-use wayland_client::{
-    Proxy,
-    protocol::{
-        wl_buffer::WlBuffer,
-        wl_compositor::WlCompositor,
-        wl_shm::{Format, WlShm},
-        wl_shm_pool::WlShmPool,
-        wl_surface::WlSurface,
-    },
+use wayland_client::protocol::{
+    wl_buffer::WlBuffer,
+    wl_compositor::WlCompositor,
+    wl_shm::{Format, WlShm},
+    wl_shm_pool::WlShmPool,
+    wl_surface::WlSurface,
 };
 
 struct Damager {
-    x: u32,
-    y: u32,
-    dx: u32,
-    dy: u32,
+    x: i32,
+    y: i32,
+    dx: i32,
+    dy: i32,
 }
 
 impl Damager {
-    fn full(width: u32, height: u32) -> Self {
+    fn full(width: i32, height: i32) -> Self {
         Self {
             x: 0,
             y: 0,
@@ -39,67 +36,73 @@ impl Damager {
 
 pub struct Canvas {
     surface: WlSurface,
-    _buffer: WlBuffer,
-    _file: File,
-    _width: u32,
-    _height: u32,
+    width: i32,
+    height: i32,
+    buffer: Option<WlBuffer>,
+    file: Option<File>,
 }
 
 impl Canvas {
     pub(crate) fn new<T: CanvasHost>(wl: &mut Wayland<T>, width: i32, height: i32) -> Self {
         let comp: WlCompositor = wl.get(Ignore).unwrap();
         let surface: WlSurface = comp.create_surface(wl.qh(), Ignore);
+        Canvas {
+            surface,
+            width,
+            height,
+            buffer: None,
+            file: None,
+        }
+    }
+
+    pub(crate) fn init_buffer<T: CanvasHost>(&mut self, wl: &mut Wayland<T>) {
+        self.surface.commit();
+        let _ = wl.roundtrip().unwrap();
 
         let shm: WlShm = wl.get(Ignore).unwrap();
         let file = memfd_create("screen", MemfdFlags::CLOEXEC)
             .map(File::from)
             .unwrap();
-        file.set_len((width * height * 4) as u64)
+        file.set_len((self.width * self.height * 4) as u64)
             .expect("Could not create buffer of enough size");
-        let pool: WlShmPool = shm.create_pool(file.as_fd(), width * height * 4, wl.qh(), Ignore);
+        let pool: WlShmPool =
+            shm.create_pool(file.as_fd(), self.width * self.height * 4, wl.qh(), Ignore);
         let buffer: WlBuffer = pool.create_buffer(
             0,
-            width,
-            height,
-            width * 4,
+            self.width,
+            self.height,
+            self.width * 4,
             Format::Argb8888,
             wl.qh(),
             Ignore,
         );
-        let _ = surface.attach(Some(&buffer), 0, 0);
-        surface.commit();
+        let _ = self.surface.attach(Some(&buffer), 0, 0);
+        self.buffer = Some(buffer);
+        self.file = Some(file);
+        self.surface.commit();
         let _ = wl.roundtrip().unwrap();
-        Canvas {
-            surface,
-            _buffer: buffer,
-            _file: file,
-            _width: width as u32,
-            _height: height as u32,
-        }
     }
 
     fn damage_full(&self) -> Damager {
-        Damager::full(self._width, self._height)
+        Damager::full(self.width, self.height)
     }
 
     fn commit(&self, damager: Damager) {
-        self.surface.attach(Some(&self._buffer), 0, 0);
-        self.surface.damage_buffer(
-            damager.x as i32,
-            damager.y as i32,
-            damager.dx as i32,
-            damager.dy as i32,
-        );
+        self.surface.attach(self.buffer.as_ref(), 0, 0);
+        self.surface
+            .damage_buffer(damager.x, damager.y, damager.dx, damager.dy);
         self.surface.commit();
     }
 
-    pub fn write(&mut self, color: u32, x: u32, dx: u32, y: u32, dy: u32) -> Result<()> {
-        let clamp = dx.min(self._width.saturating_sub(x));
+    pub fn write(&mut self, color: u32, x: i32, dx: i32, y: i32, dy: i32) -> Result<()> {
+        let clamp = dx.min(self.width.saturating_sub(x));
         let bytes = color.to_le_bytes().repeat(clamp as usize);
-        let rows = (dy).min(self._height.saturating_sub(y));
+        let rows = (dy).min(self.height.saturating_sub(y));
         for y_pos in y..y + rows {
-            self._file
-                .write_all_at(&bytes, ((y_pos * self._width + x) * 4) as u64)?;
+            self.file
+                .as_ref()
+                .expect("Canvas has no file")
+                .write_all_at(&bytes, ((y_pos * self.width + x) * 4) as u64)?;
         }
         self.commit(Damager {
             x,
@@ -113,8 +116,11 @@ impl Canvas {
     pub fn fill(&mut self, color: u32) -> Result<()> {
         let bytes = color
             .to_le_bytes()
-            .repeat(self._width as usize * self._height as usize);
-        self._file.write_all_at(&bytes, 0)?;
+            .repeat(self.width as usize * self.height as usize);
+        self.file
+            .as_ref()
+            .expect("Canvas has no file")
+            .write_all_at(&bytes, 0)?;
         self.commit(self.damage_full());
         Ok(())
     }
@@ -124,13 +130,16 @@ impl Canvas {
             .iter()
             .flat_map(|dword| dword.to_le_bytes())
             .collect();
-        self._file.write_all_at(&bytes, 0)?;
+        self.file
+            .as_ref()
+            .expect("Canvas has no file")
+            .write_all_at(&bytes, 0)?;
         self.commit(self.damage_full());
         Ok(())
     }
 
-    pub fn is_alive(&self) -> bool {
-        self.surface.is_alive()
+    pub fn destroy(&self) {
+        self.surface.destroy()
     }
 
     pub(crate) fn surface(&self) -> &WlSurface {

@@ -16,6 +16,12 @@ use crate::base::traits::{CanvasHost, KeyboardHost};
 #[derive(Default)]
 pub(crate) struct WindowState {
     keys: Vec<u32>,
+    closed: bool,
+}
+impl WindowState {
+    pub(crate) fn closed(&self) -> bool {
+        self.closed
+    }
 }
 impl CanvasHost for WindowState {}
 impl KeyboardHost for WindowState {
@@ -81,7 +87,7 @@ impl Dispatch<XdgWmBase, ()> for WindowState {
 
 impl Dispatch<XdgToplevel, ()> for WindowState {
     fn event(
-        _state: &mut Self,
+        state: &mut Self,
         _proxy: &XdgToplevel,
         event: <XdgToplevel as Proxy>::Event,
         _data: &(),
@@ -89,7 +95,7 @@ impl Dispatch<XdgToplevel, ()> for WindowState {
         _qhandle: &QueueHandle<Self>,
     ) {
         match event {
-            xdg_toplevel::Event::Close {} => {}
+            xdg_toplevel::Event::Close {} => state.closed = true,
             _ => {}
         }
     }

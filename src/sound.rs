@@ -18,6 +18,7 @@ impl Speaker {
 
     pub fn set_sin(&self, freq: f32) {
         self.player.append(source::SineWave::new(freq));
+        self.player.pause();
     }
 
     pub fn play_while(&self, condition: bool) {
