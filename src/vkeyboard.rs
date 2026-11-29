@@ -1,4 +1,7 @@
-use crate::registry::{Ignore, Wayland};
+use crate::base::{
+    registry::{Ignore, Wayland},
+    states::NilState,
+};
 use rustix::fs::{MemfdFlags, memfd_create};
 use std::{
     fs::File,
@@ -13,15 +16,6 @@ use wayland_protocols_misc::zwp_virtual_keyboard_v1::client::{
     zwp_virtual_keyboard_v1::ZwpVirtualKeyboardV1,
 };
 
-struct State;
-wl_state!(State);
-wl_no_events!(
-    State;
-    WlSeat,
-    ZwpVirtualKeyboardManagerV1,
-    ZwpVirtualKeyboardV1
-);
-
 const KEYMAP: &str = "xkb_keymap {
     xkb_keycodes { include \"evdev+aliases(qwerty)\" };
     xkb_types    { include \"complete\" };
@@ -29,14 +23,22 @@ const KEYMAP: &str = "xkb_keymap {
     xkb_symbols  { include \"pc+pl+inet(evdev)\" };
 };\0";
 
+impl_registry!(NilState);
+wl_no_events!(
+    NilState;
+    WlSeat,
+    ZwpVirtualKeyboardManagerV1,
+    ZwpVirtualKeyboardV1
+);
+
 pub struct VKeyboard {
-    wl: Wayland<State>,
+    wl: Wayland<NilState>,
     keyboard: ZwpVirtualKeyboardV1,
     start: Instant,
 }
 impl VKeyboard {
     pub fn new() -> Self {
-        let mut wl = Wayland::connect(State).unwrap();
+        let mut wl = Wayland::connect(NilState).unwrap();
         let seat: WlSeat = wl.get(Ignore).unwrap();
         let manager: ZwpVirtualKeyboardManagerV1 = wl.get(Ignore).unwrap();
         let keyboard = manager.create_virtual_keyboard(&seat, wl.qh(), Ignore);

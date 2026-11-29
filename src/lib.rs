@@ -1,9 +1,8 @@
 #[macro_use]
-mod registry;
-mod keyboard;
-mod screen;
+mod base;
+#[macro_use]
+mod parts;
 mod sound;
-mod states;
 mod vkeyboard;
 mod window;
 
