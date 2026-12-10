@@ -146,3 +146,16 @@ impl Canvas {
         &self.surface
     }
 }
+
+macro_rules! impl_canvas {
+    ( $state:ty ) => {
+        wl_no_events!($state;
+            wayland_client::protocol::wl_seat::WlSeat,
+            wayland_client::protocol::wl_compositor::WlCompositor,
+            wayland_client::protocol::wl_surface::WlSurface,
+            wayland_client::protocol::wl_buffer::WlBuffer,
+            wayland_client::protocol::wl_shm::WlShm,
+            wayland_client::protocol::wl_shm_pool::WlShmPool
+        );
+    };
+}

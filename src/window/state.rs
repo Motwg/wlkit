@@ -1,9 +1,5 @@
 use wayland_client::{
-    Connection, Dispatch, Proxy, QueueHandle, WEnum,
-    protocol::{
-        wl_buffer::WlBuffer, wl_compositor::WlCompositor, wl_keyboard::KeyState, wl_seat::WlSeat,
-        wl_shm::WlShm, wl_shm_pool::WlShmPool, wl_surface::WlSurface,
-    },
+    Connection, Dispatch, Proxy, QueueHandle, WEnum, protocol::wl_keyboard::KeyState,
 };
 use wayland_protocols::xdg::shell::client::{
     xdg_surface::{self, XdgSurface},
@@ -11,7 +7,10 @@ use wayland_protocols::xdg::shell::client::{
     xdg_wm_base::{self, XdgWmBase},
 };
 
-use crate::base::traits::{CanvasHost, KeyboardHost};
+use crate::base::{
+    registry::Ignore,
+    traits::{CanvasHost, KeyboardHost},
+};
 
 #[derive(Default)]
 pub(crate) struct WindowState {
@@ -48,15 +47,15 @@ impl KeyboardHost for WindowState {
 
 impl_registry!(WindowState);
 impl_keyboard!(WindowState);
-wl_no_events!(WindowState; WlSeat, WlCompositor, WlSurface, WlBuffer, WlShm, WlShmPool);
-wl_no_events!(WindowState; XdgWmBase, XdgToplevel);
+impl_canvas!(WindowState);
+// wl_no_events!(WindowState; XdgWmBase, XdgToplevel, XdgSurface);
 
-impl Dispatch<XdgSurface, ()> for WindowState {
+impl Dispatch<XdgSurface, Ignore> for WindowState {
     fn event(
         _state: &mut Self,
         proxy: &XdgSurface,
         event: <XdgSurface as Proxy>::Event,
-        _data: &(),
+        _data: &Ignore,
         _conn: &Connection,
         _qhandle: &QueueHandle<Self>,
     ) {
@@ -67,12 +66,12 @@ impl Dispatch<XdgSurface, ()> for WindowState {
     }
 }
 
-impl Dispatch<XdgWmBase, ()> for WindowState {
+impl Dispatch<XdgWmBase, Ignore> for WindowState {
     fn event(
         _state: &mut Self,
         proxy: &XdgWmBase,
         event: <XdgWmBase as Proxy>::Event,
-        _data: &(),
+        _data: &Ignore,
         _conn: &Connection,
         _qhandle: &QueueHandle<Self>,
     ) {
@@ -85,12 +84,12 @@ impl Dispatch<XdgWmBase, ()> for WindowState {
     }
 }
 
-impl Dispatch<XdgToplevel, ()> for WindowState {
+impl Dispatch<XdgToplevel, Ignore> for WindowState {
     fn event(
         state: &mut Self,
         _proxy: &XdgToplevel,
         event: <XdgToplevel as Proxy>::Event,
-        _data: &(),
+        _data: &Ignore,
         _conn: &Connection,
         _qhandle: &QueueHandle<Self>,
     ) {
