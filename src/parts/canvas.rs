@@ -2,7 +2,10 @@ use crate::base::{
     registry::{Ignore, Wayland},
     traits::CanvasHost,
 };
-use rustix::fs::{MemfdFlags, memfd_create};
+use rustix::{
+    fs::{MemfdFlags, memfd_create},
+    io,
+};
 use std::{
     fs::File,
     io::Result,
@@ -38,49 +41,59 @@ pub struct Canvas {
     surface: WlSurface,
     width: i32,
     height: i32,
-    buffer: Option<WlBuffer>,
-    file: Option<File>,
+    file: File,
+    buffer: WlBuffer,
 }
 
 impl Canvas {
     pub(crate) fn new<T: CanvasHost>(wl: &mut Wayland<T>, width: i32, height: i32) -> Self {
         let comp: WlCompositor = wl.get(Ignore).unwrap();
         let surface: WlSurface = comp.create_surface(wl.qh(), Ignore);
+        surface.commit();
+        let file = Self::reserve_space(wl, width, height)
+            .expect("Could not create a buffer of given size");
+        let buffer = Self::init_buffer(wl, width, height, &file);
+
+        surface.attach(Some(&buffer), 0, 0);
+        surface.commit();
+        let _ = wl.roundtrip().unwrap();
         Canvas {
             surface,
             width,
             height,
-            buffer: None,
-            file: None,
+            file,
+            buffer,
         }
     }
 
-    pub(crate) fn init_buffer<T: CanvasHost>(&mut self, wl: &mut Wayland<T>) {
-        self.surface.commit();
+    fn reserve_space<T: CanvasHost>(
+        wl: &mut Wayland<T>,
+        width: i32,
+        height: i32,
+    ) -> io::Result<File> {
         let _ = wl.roundtrip().unwrap();
+        let file = File::from(memfd_create("screen", MemfdFlags::CLOEXEC)?);
+        let _ = file.set_len((width * height * 4) as u64);
+        Ok(file)
+    }
 
+    fn init_buffer<T: CanvasHost>(
+        wl: &mut Wayland<T>,
+        width: i32,
+        height: i32,
+        file: &File,
+    ) -> WlBuffer {
         let shm: WlShm = wl.get(Ignore).unwrap();
-        let file = memfd_create("screen", MemfdFlags::CLOEXEC)
-            .map(File::from)
-            .unwrap();
-        file.set_len((self.width * self.height * 4) as u64)
-            .expect("Could not create buffer of enough size");
-        let pool: WlShmPool =
-            shm.create_pool(file.as_fd(), self.width * self.height * 4, wl.qh(), Ignore);
-        let buffer: WlBuffer = pool.create_buffer(
+        let pool: WlShmPool = shm.create_pool(file.as_fd(), width * height * 4, wl.qh(), Ignore);
+        pool.create_buffer(
             0,
-            self.width,
-            self.height,
-            self.width * 4,
+            width,
+            height,
+            width * 4,
             Format::Argb8888,
             wl.qh(),
             Ignore,
-        );
-        let _ = self.surface.attach(Some(&buffer), 0, 0);
-        self.buffer = Some(buffer);
-        self.file = Some(file);
-        self.surface.commit();
-        let _ = wl.roundtrip().unwrap();
+        )
     }
 
     fn damage_full(&self) -> Damager {
@@ -88,7 +101,7 @@ impl Canvas {
     }
 
     fn commit(&self, damager: Damager) {
-        self.surface.attach(self.buffer.as_ref(), 0, 0);
+        self.surface.attach(Some(&self.buffer), 0, 0);
         self.surface
             .damage_buffer(damager.x, damager.y, damager.dx, damager.dy);
         self.surface.commit();
@@ -99,10 +112,9 @@ impl Canvas {
         let bytes = color.to_le_bytes().repeat(clamp as usize);
         let rows = (dy).min(self.height.saturating_sub(y));
         for y_pos in y..y + rows {
-            self.file
-                .as_ref()
-                .expect("Canvas has no file")
-                .write_all_at(&bytes, ((y_pos * self.width + x) * 4) as u64)?;
+            let _ = self
+                .file
+                .write_all_at(&bytes, ((y_pos * self.width + x) * 4) as u64);
         }
         self.commit(Damager {
             x,
@@ -117,10 +129,7 @@ impl Canvas {
         let bytes = color
             .to_le_bytes()
             .repeat(self.width as usize * self.height as usize);
-        self.file
-            .as_ref()
-            .expect("Canvas has no file")
-            .write_all_at(&bytes, 0)?;
+        let _ = self.file.write_all_at(&bytes, 0);
         self.commit(self.damage_full());
         Ok(())
     }
@@ -130,10 +139,7 @@ impl Canvas {
             .iter()
             .flat_map(|dword| dword.to_le_bytes())
             .collect();
-        self.file
-            .as_ref()
-            .expect("Canvas has no file")
-            .write_all_at(&bytes, 0)?;
+        self.file.write_all_at(&bytes, 0)?;
         self.commit(self.damage_full());
         Ok(())
     }

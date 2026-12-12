@@ -11,16 +11,20 @@ use crate::{
 };
 
 pub(crate) struct Xdg {
-    base: XdgWmBase,
-    surface: XdgSurface,
-    top: XdgToplevel,
+    _base: XdgWmBase,
+    _surface: XdgSurface,
+    _top: XdgToplevel,
 }
 
 impl Xdg {
-    pub(crate) fn new<X: XdgHost>(wl: &mut Wayland<X>, canvas: Canvas) -> Self {
+    pub(crate) fn new<X: XdgHost>(wl: &mut Wayland<X>, canvas: &Canvas) -> Self {
         let base: XdgWmBase = wl.get(Ignore).unwrap();
         let surface = base.get_xdg_surface(canvas.surface(), wl.qh(), Ignore);
-        let top = surface.get_toplevel(wl.qh(), Ignore);
-        Xdg { base, surface, top }
+        let _top = surface.get_toplevel(wl.qh(), Ignore);
+        Xdg {
+            _base: base,
+            _surface: surface,
+            _top,
+        }
     }
 }

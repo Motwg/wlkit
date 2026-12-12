@@ -1,7 +1,7 @@
 pub(crate) mod state;
 
 use crate::{
-    base::registry::Wayland,
+    base::{registry::Wayland, traits::KeyboardHost},
     parts::{canvas::Canvas, keyboard::Keyboard, xdg::Xdg},
 };
 use state::WindowState;
@@ -16,9 +16,8 @@ impl Window {
     pub fn new(width: i32, height: i32) -> Self {
         let mut wl = Wayland::connect(WindowState::default()).unwrap();
         let _kb = Keyboard::new(&mut wl);
-        let mut canvas = Canvas::new(&mut wl, width, height);
-        let mut _xdg = Xdg::new(&mut wl, &mut canvas);
-        canvas.init_buffer(&mut wl);
+        let canvas = Canvas::new(&mut wl, width, height);
+        let mut _xdg = Xdg::new(&mut wl, &canvas);
         Window {
             wl,
             _kb,

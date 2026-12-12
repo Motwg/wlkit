@@ -9,7 +9,7 @@ use wayland_protocols::xdg::shell::client::{
 
 use crate::base::{
     registry::Ignore,
-    traits::{CanvasHost, KeyboardHost},
+    traits::{CanvasHost, KeyboardHost, XdgHost},
 };
 
 #[derive(Default)]
@@ -23,6 +23,7 @@ impl WindowState {
     }
 }
 impl CanvasHost for WindowState {}
+impl XdgHost for WindowState {}
 impl KeyboardHost for WindowState {
     fn keys(&self) -> &Vec<u32> {
         &self.keys
