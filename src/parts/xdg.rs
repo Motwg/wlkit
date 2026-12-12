@@ -28,3 +28,65 @@ impl Xdg {
         }
     }
 }
+
+macro_rules! impl_xdg {
+    ( $state:ty ) => {
+        impl wayland_client::Dispatch<wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface, Ignore>
+            for WindowState
+        {
+            fn event(
+                _state: &mut Self,
+                proxy: &wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface,
+                event: <wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface as wayland_client::Proxy>::Event,
+                _data: &Ignore,
+                _conn: &wayland_client::Connection,
+                _qhandle: &wayland_client::QueueHandle<Self>,
+            ) {
+                match event {
+                    wayland_protocols::xdg::shell::client::xdg_surface::Event::Configure {
+                        serial,
+                    } => proxy.ack_configure(serial),
+                    _ => {}
+                }
+            }
+        }
+
+        impl wayland_client::Dispatch<wayland_protocols::xdg::shell::client::xdg_wm_base::XdgWmBase, Ignore>
+            for WindowState
+        {
+            fn event(
+                _state: &mut Self,
+                proxy: &wayland_protocols::xdg::shell::client::xdg_wm_base::XdgWmBase,
+                event: <wayland_protocols::xdg::shell::client::xdg_wm_base::XdgWmBase as wayland_client::Proxy>::Event,
+                _data: &Ignore,
+                _conn: &wayland_client::Connection,
+                _qhandle: &wayland_client::QueueHandle<Self>,
+            ) {
+                match event {
+                    wayland_protocols::xdg::shell::client::xdg_wm_base::Event::Ping { serial } => {
+                        proxy.pong(serial);
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        impl wayland_client::Dispatch<wayland_protocols::xdg::shell::client::xdg_toplevel::XdgToplevel, Ignore>
+            for WindowState
+        {
+            fn event(
+                state: &mut Self,
+                _proxy: &wayland_protocols::xdg::shell::client::xdg_toplevel::XdgToplevel,
+                event: <wayland_protocols::xdg::shell::client::xdg_toplevel::XdgToplevel as wayland_client::Proxy>::Event,
+                _data: &Ignore,
+                _conn: &wayland_client::Connection,
+                _qhandle: &wayland_client::QueueHandle<Self>,
+            ) {
+                match event {
+                    wayland_protocols::xdg::shell::client::xdg_toplevel::Event::Close {} => state.closed = true,
+                    _ => {}
+                }
+            }
+        }
+    };
+}

@@ -1,11 +1,4 @@
-use wayland_client::{
-    Connection, Dispatch, Proxy, QueueHandle, WEnum, protocol::wl_keyboard::KeyState,
-};
-use wayland_protocols::xdg::shell::client::{
-    xdg_surface::{self, XdgSurface},
-    xdg_toplevel::{self, XdgToplevel},
-    xdg_wm_base::{self, XdgWmBase},
-};
+use wayland_client::{WEnum, protocol::wl_keyboard::KeyState};
 
 use crate::base::{
     registry::Ignore,
@@ -49,54 +42,4 @@ impl KeyboardHost for WindowState {
 impl_registry!(WindowState);
 impl_keyboard!(WindowState);
 impl_canvas!(WindowState);
-// wl_no_events!(WindowState; XdgWmBase, XdgToplevel, XdgSurface);
-
-impl Dispatch<XdgSurface, Ignore> for WindowState {
-    fn event(
-        _state: &mut Self,
-        proxy: &XdgSurface,
-        event: <XdgSurface as Proxy>::Event,
-        _data: &Ignore,
-        _conn: &Connection,
-        _qhandle: &QueueHandle<Self>,
-    ) {
-        match event {
-            xdg_surface::Event::Configure { serial } => proxy.ack_configure(serial),
-            _ => {}
-        }
-    }
-}
-
-impl Dispatch<XdgWmBase, Ignore> for WindowState {
-    fn event(
-        _state: &mut Self,
-        proxy: &XdgWmBase,
-        event: <XdgWmBase as Proxy>::Event,
-        _data: &Ignore,
-        _conn: &Connection,
-        _qhandle: &QueueHandle<Self>,
-    ) {
-        match event {
-            xdg_wm_base::Event::Ping { serial } => {
-                proxy.pong(serial);
-            }
-            _ => {}
-        }
-    }
-}
-
-impl Dispatch<XdgToplevel, Ignore> for WindowState {
-    fn event(
-        state: &mut Self,
-        _proxy: &XdgToplevel,
-        event: <XdgToplevel as Proxy>::Event,
-        _data: &Ignore,
-        _conn: &Connection,
-        _qhandle: &QueueHandle<Self>,
-    ) {
-        match event {
-            xdg_toplevel::Event::Close {} => state.closed = true,
-            _ => {}
-        }
-    }
-}
+impl_xdg!(WindowState);

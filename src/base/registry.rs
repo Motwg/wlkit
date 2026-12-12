@@ -38,7 +38,7 @@ macro_rules! wl_no_events {
                 fn event(
                     _state: &mut Self,
                     _proxy: &$t,
-                    _event: <$t as ::wayland_client::Proxy>::Event,
+                    _event: <$t as wayland_client::Proxy>::Event,
                     _data: &$crate::base::registry::Ignore,
                     _conn: &::wayland_client::Connection,
                     _qhandle: &::wayland_client::QueueHandle<Self>,

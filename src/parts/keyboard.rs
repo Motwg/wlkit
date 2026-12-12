@@ -10,7 +10,7 @@ pub struct Keyboard {
 impl Keyboard {
     pub fn new(wl: &mut Wayland<WindowState>) -> Self {
         let seat: WlSeat = wl.get(Ignore).unwrap();
-        let _kb: WlKeyboard = seat.get_keyboard(wl.qh(), ());
+        let _kb: WlKeyboard = seat.get_keyboard(wl.qh(), Ignore);
         let _ = wl.roundtrip().unwrap();
         Keyboard { _kb }
     }
@@ -18,25 +18,25 @@ impl Keyboard {
 
 macro_rules! impl_keyboard {
     ( $state:ty ) => {
-        impl ::wayland_client::Dispatch<::wayland_client::protocol::wl_keyboard::WlKeyboard, ()>
+        impl wayland_client::Dispatch<wayland_client::protocol::wl_keyboard::WlKeyboard, Ignore>
             for $state
         {
             fn event(
                 state: &mut Self,
-                _proxy: &::wayland_client::protocol::wl_keyboard::WlKeyboard,
-                event: ::wayland_client::protocol::wl_keyboard::Event,
-                _data: &(),
-                _conn: &::wayland_client::Connection,
-                _qhandle: &::wayland_client::QueueHandle<Self>,
+                _proxy: &wayland_client::protocol::wl_keyboard::WlKeyboard,
+                event: <wayland_client::protocol::wl_keyboard::WlKeyboard as wayland_client::Proxy>::Event,
+                _data: &Ignore,
+                _conn: &wayland_client::Connection,
+                _qhandle: &wayland_client::QueueHandle<Self>,
             ) {
                 match event {
-                    ::wayland_client::protocol::wl_keyboard::Event::Leave {
+                    wayland_client::protocol::wl_keyboard::Event::Leave {
                         serial: _,
                         surface: _,
                     } => {
                         state.clear();
                     }
-                    ::wayland_client::protocol::wl_keyboard::Event::Key {
+                    wayland_client::protocol::wl_keyboard::Event::Key {
                         serial: _,
                         time: _,
                         key,
