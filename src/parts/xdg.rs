@@ -8,6 +8,7 @@ use crate::{
         traits::XdgHost,
     },
     parts::canvas::Canvas,
+    window::state::WindowState,
 };
 
 pub(crate) struct Xdg {
@@ -29,30 +30,30 @@ impl Xdg {
     }
 }
 
+// impl wayland_client::Dispatch<wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface, Ignore>
+//     for XdgHost
+// {
+//     fn event(
+//         state: &mut Self,
+//         proxy: &wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface,
+//         event: <wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface as wayland_client::Proxy>::Event,
+//         _data: &Ignore,
+//         _conn: &wayland_client::Connection,
+//         _qhandle: &wayland_client::QueueHandle<Self>,
+//     ) {
+//         match event {
+//             wayland_protocols::xdg::shell::client::xdg_surface::Event::Configure {
+//                 serial,
+//             } => {proxy.ack_configure(serial); state.},
+//             _ => {}
+//         }
+//     }
+// }
+
 macro_rules! impl_xdg {
     ( $state:ty ) => {
-        impl wayland_client::Dispatch<wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface, Ignore>
-            for WindowState
-        {
-            fn event(
-                _state: &mut Self,
-                proxy: &wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface,
-                event: <wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface as wayland_client::Proxy>::Event,
-                _data: &Ignore,
-                _conn: &wayland_client::Connection,
-                _qhandle: &wayland_client::QueueHandle<Self>,
-            ) {
-                match event {
-                    wayland_protocols::xdg::shell::client::xdg_surface::Event::Configure {
-                        serial,
-                    } => proxy.ack_configure(serial),
-                    _ => {}
-                }
-            }
-        }
-
         impl wayland_client::Dispatch<wayland_protocols::xdg::shell::client::xdg_wm_base::XdgWmBase, Ignore>
-            for WindowState
+            for $state
         {
             fn event(
                 _state: &mut Self,
@@ -71,8 +72,28 @@ macro_rules! impl_xdg {
             }
         }
 
+        impl wayland_client::Dispatch<wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface, Ignore>
+            for $state
+        {
+            fn event(
+                state: &mut Self,
+                proxy: &wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface,
+                event: <wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface as wayland_client::Proxy>::Event,
+                _data: &Ignore,
+                _conn: &wayland_client::Connection,
+                _qhandle: &wayland_client::QueueHandle<Self>,
+            ) {
+                match event {
+                    wayland_protocols::xdg::shell::client::xdg_surface::Event::Configure {
+                        serial,
+                    } => {proxy.ack_configure(serial); state.},
+                    _ => {}
+                }
+            }
+        }
+
         impl wayland_client::Dispatch<wayland_protocols::xdg::shell::client::xdg_toplevel::XdgToplevel, Ignore>
-            for WindowState
+            for $state
         {
             fn event(
                 state: &mut Self,
@@ -83,7 +104,7 @@ macro_rules! impl_xdg {
                 _qhandle: &wayland_client::QueueHandle<Self>,
             ) {
                 match event {
-                    wayland_protocols::xdg::shell::client::xdg_toplevel::Event::Close {} => state.closed = true,
+                    wayland_protocols::xdg::shell::client::xdg_toplevel::Event::Close {} => state.set_closed(),
                     _ => {}
                 }
             }
