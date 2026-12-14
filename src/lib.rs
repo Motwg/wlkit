@@ -2,6 +2,7 @@
 mod base;
 #[macro_use]
 mod parts;
+mod overlay;
 mod sound;
 mod vkeyboard;
 mod window;
