@@ -53,10 +53,6 @@ impl Canvas {
         let file = Self::reserve_space(wl, width, height)
             .expect("Could not create a buffer of given size");
         let buffer = Self::init_buffer(wl, width, height, &file);
-
-        surface.attach(Some(&buffer), 0, 0);
-        surface.commit();
-        let _ = wl.roundtrip().unwrap();
         Canvas {
             surface,
             width,
@@ -105,6 +101,15 @@ impl Canvas {
         self.surface
             .damage_buffer(damager.x, damager.y, damager.dx, damager.dy);
         self.surface.commit();
+    }
+
+    pub(crate) fn init_commit(&self) {
+        self.commit(Damager {
+            x: 0,
+            y: 0,
+            dx: self.width,
+            dy: self.height,
+        });
     }
 
     pub fn write(&mut self, color: u32, x: i32, dx: i32, y: i32, dy: i32) -> Result<()> {

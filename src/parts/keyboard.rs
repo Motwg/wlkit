@@ -18,14 +18,14 @@ impl Keyboard {
 
 macro_rules! impl_keyboard {
     ( $state:ty ) => {
-        impl wayland_client::Dispatch<wayland_client::protocol::wl_keyboard::WlKeyboard, Ignore>
+        impl wayland_client::Dispatch<wayland_client::protocol::wl_keyboard::WlKeyboard, $crate::base::registry::Ignore>
             for $state
         {
             fn event(
                 state: &mut Self,
                 _proxy: &wayland_client::protocol::wl_keyboard::WlKeyboard,
                 event: <wayland_client::protocol::wl_keyboard::WlKeyboard as wayland_client::Proxy>::Event,
-                _data: &Ignore,
+                _data: &$crate::base::registry::Ignore,
                 _conn: &wayland_client::Connection,
                 _qhandle: &wayland_client::QueueHandle<Self>,
             ) {

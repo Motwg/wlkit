@@ -1,26 +1,29 @@
 use wayland_client::{WEnum, protocol::wl_keyboard::KeyState};
 
-use crate::{
-    base::{
-        registry::Ignore,
-        traits::{CanvasHost, KeyboardHost, XdgHost},
-    },
-    window::state,
-};
+use crate::base::traits::{CanvasHost, KeyboardHost, XdgHost};
 
 #[derive(Default)]
 pub(crate) struct WindowState {
     keys: Vec<u32>,
+    configured: bool,
     closed: bool,
 }
 impl CanvasHost for WindowState {}
 impl XdgHost for WindowState {
-    fn closed(&self) -> bool {
-        self.closed()
+    fn on_configure(&mut self) {
+        self.configured = true
+    }
+
+    fn configured(&self) -> bool {
+        self.configured
     }
 
     fn set_closed(&mut self) {
         self.closed = true;
+    }
+
+    fn closed(&self) -> bool {
+        self.closed
     }
 }
 impl KeyboardHost for WindowState {

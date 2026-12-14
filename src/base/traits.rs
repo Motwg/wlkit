@@ -36,7 +36,8 @@ pub(crate) trait XdgHost:
     + Dispatch<XdgToplevel, Ignore>
     + 'static
 {
-    fn closed(&self) -> bool;
+    fn on_configure(&mut self);
+    fn configured(&self) -> bool;
     fn set_closed(&mut self);
-    fn on_configure(&mut self) {}
+    fn closed(&self) -> bool;
 }

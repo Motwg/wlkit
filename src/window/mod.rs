@@ -1,7 +1,10 @@
 pub(crate) mod state;
 
 use crate::{
-    base::{registry::Wayland, traits::KeyboardHost},
+    base::{
+        registry::Wayland,
+        traits::{KeyboardHost, XdgHost},
+    },
     parts::{canvas::Canvas, keyboard::Keyboard, xdg::Xdg},
 };
 use state::WindowState;
@@ -18,6 +21,7 @@ impl Window {
         let _kb = Keyboard::new(&mut wl);
         let canvas = Canvas::new(&mut wl, width, height);
         let mut _xdg = Xdg::new(&mut wl, &canvas);
+        canvas.init_commit();
         Window {
             wl,
             _kb,

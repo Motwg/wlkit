@@ -6,6 +6,7 @@ mod sound;
 mod vkeyboard;
 mod window;
 
+pub use overlay::Overlay;
 pub use sound::Speaker;
 pub use vkeyboard::VKeyboard;
 pub use window::Window;
@@ -16,7 +17,6 @@ mod tests {
 
     #[test]
     fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+        todo!()
     }
 }

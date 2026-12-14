@@ -98,4 +98,8 @@ where
     pub fn state(&self) -> &T {
         &self.state
     }
+
+    pub fn blocking_dispatch(&mut self) -> Result<usize, DispatchError> {
+        self.queue.blocking_dispatch(&mut self.state)
+    }
 }
